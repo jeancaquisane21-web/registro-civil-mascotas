@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Registro Civil de Mascotas</title>
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <style>
+        :root {
+            --gov-blue: #003366;
+            --gov-red: #D9231D;
+            --light-bg: #F0F4F8;
+            --border-color: #CFD8DC;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--light-bg);
+            margin: 0; padding: 20px; color: #333;
+        }
+        .container { max-width: 900px; margin: 0 auto; }
+        header {
+            background-color: var(--gov-blue);
+            color: white; padding: 20px; border-radius: 6px;
+            margin-bottom: 20px; border-bottom: 5px solid var(--gov-red);
+        }
+        header h1 { margin: 0; font-size: 24px; }
+        header p { margin: 5px 0 0 0; font-size: 14px; opacity: 0.9; }
+
+        /* Capa de Manejo de Errores (Alerta Dinámica) */
+        .error-box {
+            background-color: #FFEBEE;
+            color: var(--gov-red);
+            border: 1px solid #FFCDD2;
+            padding: 12px 15px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+            display: none; /* Oculto por defecto */
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        .grid {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 20px;
+        }
+        .card {
+            background: white; border: 1px solid var(--border-color);
+            border-radius: 6px; padding: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+        h2 { margin-top: 0; color: var(--gov-blue); font-size: 18px; border-bottom: 2px solid var(--light-bg); padding-bottom: 8px;}
+        
+        .form-group { margin-bottom: 12px; }
+        label { display: block; margin-bottom: 4px; font-weight: bold; font-size: 13px; }
+        input {
+            width: 100%; padding: 8px; border: 1px solid var(--border-color);
+            border-radius: 4px; box-sizing: border-box;
+        }
+        
+        button {
+            padding: 10px 15px; border: none; border-radius: 4px; font-weight: bold;
+            cursor: pointer; transition: 0.2s; width: 100%; margin-top: 5px;
+        }
+        .btn-post { background: var(--gov-blue); color: white; }
+        .btn-post:hover { background: #002244; }
+        .btn-get { background: #2E7D32; color: white; }
+        .btn-get:hover { background: #1B5E20; }
+        .btn-delete { background: var(--gov-red); color: white; }
+        .btn-delete:hover { background: #B71C1C; }
+
+        /* Render de la Tabla/Lista */
+        .results-box {
+            background: white; border: 1px solid var(--border-color);
+            border-radius: 6px; padding: 20px; margin-top: 20px;
+        }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { padding: 10px; text-align: left; border-bottom: 1px solid var(--border-color); }
+        th { background-color: #ECEFF1; color: var(--gov-blue); }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>🇨🇱 Sistema de Registro Civil de Mascotas</h1>
+        <p>Plataforma Interna de Gestión - Ministerio de las Mascotas</p>
+    </header>
+
+    <div id="errorNotification" class="error-box"></div>
+
+    <div class="grid">
+        <div class="card">
+            <h2>Inscribir Nueva Mascota (POST)</h2>
+            <form id="formPost">
+                <div class="form-group">
+                    <label>Nombre de la Mascota:</label>
+                    <input type="text" id="postNombre" placeholder="Ej: Copito">
+                </div>
+                <div class="form-group">
+                    <label>RUT del Dueño:</label>
+                    <input type="text" id="postRut" placeholder="Ej: 12.345.678-9">
+                </div>
+                <button type="submit" class="btn-post">INGRESAR AL REGISTRO</button>
+            </form>
+        </div>
+
+        <div class="card">
+            <h2>Búsquedas y Filtros (GET)</h2>
+            <div class="form-group">
+                <label>Buscar por Nombre Mascota:</label>
+                <input type="text" id="getNombreInput" placeholder="Nombre exacto">
+                <button id="btnGetNombre" class="btn-get">BUSCAR POR NOMBRE</button>
+            </div>
+            <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 15px 0;">
+            <div class="form-group">
+                <label>Buscar por RUT Dueño:</label>
+                <input type="text" id="getRutInput" placeholder="RUT exacto">
+                <button id="btnGetRut" class="btn-get">BUSCAR POR RUT</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="grid" style="margin-top: 20px;">
+        <div class="card">
+            <h2>Dar de Baja por Nombre (DELETE)</h2>
+            <div class="form-group">
+                <label>Nombre de la Mascota a remover:</label>
+                <input type="text" id="deleteNombreInput" placeholder="Ej: Tomás">
+            </div>
+            <button id="btnDeleteNombre" class="btn-delete">ELIMINAR POR NOMBRE</button>
+        </div>
+
+        <div class="card">
+            <h2>Dar de Baja por RUT (DELETE)</h2>
+            <div class="form-group">
+                <label>Eliminar TODAS las mascotas del RUT:</label>
+                <input type="text" id="deleteRutInput" placeholder="Ej: 18.765.432-1">
+            </div>
+            <button id="btnDeleteRut" class="btn-delete">ELIMINAR POR RUT</button>
+        </div>
+    </div>
+
+    <div class="results-box">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <h2>Mascotas Registradas Activas</h2>
+            <button id="btnListarTodo" class="btn-get" style="width: auto; padding: 6px 12px;">Cargar Base Completa</button>
+        </div>
+        <table>
+            <thead>
+                <tr>
+                    <th>Nombre Mascota</th>
+                    <th>RUT Dueño</th>
+                </tr>
+            </thead>
+            <tbody id="tablaMascotas">
+                <tr>
+                    <td colspan="2" style="text-align: center; color: #777;">Presione "Cargar Base Completa" para listar.</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    // Elementos del DOM para interactuar
+    const errorNotification = document.getElementById('errorNotification');
+    const tablaMascotas = document.getElementById('tablaMascotas');
+
+    // ==================================================
+    // CAPA DE MANEJO DE ERRORES ADECUADA
+    // ==================================================
+    function mostrarError(mensaje) {
+        errorNotification.innerText = `⚠️ Error del Sistema: ${mensaje}`;
+        errorNotification.style.display = 'block';
+        // Ocultar automáticamente el error después de 5 segundos
+        setTimeout(() => { errorNotification.style.display = 'none'; }, 5000);
+    }
+
+    function limpiarError() {
+        errorNotification.style.display = 'none';
+    }
+
+    // Helper para pintar las mascotas en la tabla del DOM
+    function renderizarTabla(datos) {
+        tablaMascotas.innerHTML = "";
+        
+        // Axios nos puede devolver un objeto único o un arreglo de objetos
+        const lista = Array.isArray(datos) ? datos : [datos];
+
+        if (lista.length === 0 || !lista[0]) {
+            tablaMascotas.innerHTML = `<tr><td colspan="2" style="text-align: center;">No se encontraron registros.</td></tr>`;
+            return;
+        }
+
+        lista.forEach(m => {
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td><strong>${m.nombre_mascota}</strong></td>
+                <td>${m.rut_dueno}</td>
+            `;
+            tablaMascotas.appendChild(row);
+        });
+    }
+
+    // ==================================================
+    // FUNCIONALIDADES MEDIANTE AXIOS
+    // ==================================================
+
+    // 1. GET - Listar todo
+    document.getElementById('btnListarTodo').addEventListener('click', async () => {
+        limpiarError();
+        try {
+            const respuesta = await axios.get('/mascotas');
+            renderizarTabla(respuesta.data);
+        } catch (error) {
+            // Manejo adaptado si el backend falla o cambia de estado
+            const msg = error.response ? error.response.data.error : "No se pudo conectar con el servidor ministerial.";
+            mostrarError(msg);
+        }
+    });
+
+    // 2. GET - Filtrar por Nombre
+    document.getElementById('btnGetNombre').addEventListener('click', async () => {
+        limpiarError();
+        const nombre = document.getElementById('getNombreInput').value.trim();
+        if (!nombre) return mostrarError("Debe escribir un nombre para buscar.");
+
+        try {
+            const respuesta = await axios.get(`/mascotas?nombre=${nombre}`);
+            renderizarTabla(respuesta.data);
+        } catch (error) {
+            const msg = error.response ? error.response.data.error : "Error al procesar la búsqueda por nombre.";
+            mostrarError(msg);
+        }
+    });
+
+    // 3. GET - Filtrar por RUT
+    document.getElementById('btnGetRut').addEventListener('click', async () => {
+        limpiarError();
+        const rut = document.getElementById('getRutInput').value.trim();
+        if (!rut) return mostrarError("Debe escribir un RUT para buscar.");
+
+        try {
+            const respuesta = await axios.get(`/mascotas?rut=${rut}`);
+            renderizarTabla(respuesta.data);
+        } catch (error) {
+            const msg = error.response ? error.response.data.error : "Error al procesar la búsqueda por RUT.";
+            mostrarError(msg);
+        }
+    });
+
+    // 4. POST - Registrar Mascota
+    document.getElementById('formPost').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        limpiarError();
+
+        const nombre_mascota = document.getElementById('postNombre').value.trim();
+        const rut_dueno = document.getElementById('postRut').value.trim();
+
+        try {
+            // Envío del Body en JSON nativo usando Axios
+            const respuesta = await axios.post('/mascotas', { nombre_mascota, rut_dueno });
+            alert(respuesta.data.mensaje);
+            document.getElementById('formPost').reset();
+            
+            // Recargamos la tabla de inmediato
+            const actualizar = await axios.get('/mascotas');
+            renderizarTabla(actualizar.data);
+        } catch (error) {
+            const msg = error.response ? error.response.data.error : "Error al guardar el nuevo registro.";
+            mostrarError(msg);
+        }
+    });
+
+    // 5. DELETE - Eliminar por Nombre
+    document.getElementById('btnDeleteNombre').addEventListener('click', async () => {
+        limpiarError();
+        const nombre = document.getElementById('deleteNombreInput').value.trim();
+        if (!nombre) return mostrarError("Escriba el nombre de la mascota que desea eliminar.");
+
+        if (!confirm(`¿Está seguro de dar de baja a la mascota '${nombre}'?`)) return;
+
+        try {
+            const respuesta = await axios.delete(`/mascotas?nombre=${nombre}`);
+            alert(respuesta.data.mensaje);
+            document.getElementById('deleteNombreInput').value = "";
+            
+            const actualizar = await axios.get('/mascotas');
+            renderizarTabla(actualizar.data);
+        } catch (error) {
+            const msg = error.response ? error.response.data.error : "No se pudo eliminar el registro por nombre.";
+            mostrarError(msg);
+        }
+    });
+
+    // 6. DELETE - Eliminar por RUT
+    document.getElementById('btnDeleteRut').addEventListener('click', async () => {
+        limpiarError();
+        const rut = document.getElementById('deleteRutInput').value.trim();
+        if (!rut) return mostrarError("Escriba el RUT del dueño para eliminar todas sus mascotas.");
+
+        if (!confirm(`¿Está seguro de eliminar TODAS las mascotas vinculadas al RUT ${rut}?`)) return;
+
+        try {
+            const respuesta = await axios.delete(`/mascotas?rut=${rut}`);
+            alert(respuesta.data.mensaje);
+            document.getElementById('deleteRutInput').value = "";
+            
+            const actualizar = await axios.get('/mascotas');
+            renderizarTabla(actualizar.data);
+        } catch (error) {
+            const msg = error.response ? error.response.data.error : "No se pudo vaciar el registro del RUT indicado.";
+            mostrarError(msg);
+        }
+    });
+</script>
+</body>
+</html>
